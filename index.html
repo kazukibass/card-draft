@@ -8,11 +8,6 @@
 </head>
 <body>
 
-  <header>
-    <h1>🎄 Christmas Card Maker 🎄</h1>
-    <p class="subtitle">名前を入れて動くカードを作り、動画や画像を保存</p>
-  </header>
-
   <div class="app-container">
     <!-- プレビュー領域 -->
     <div class="preview-box">
@@ -21,10 +16,24 @@
         <span>動画を作成中... (<span id="recProgress">0</span>%)</span>
       </div>
       <canvas id="cardCanvas"></canvas>
+      <button id="quickReset" type="button" aria-label="最初に戻る" title="最初に戻る" onclick="resetAnimation()">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 4v6h6M3.5 10a8.5 8.5 0 1 1 .8 6"/>
+        </svg>
+      </button>
+      <input id="cardName" type="text" aria-label="カードの送り主の名前" maxlength="10" autocomplete="off" enterkeyhint="done" hidden>
     </div>
 
     <!-- 設定パネル -->
+    <details>
+      <summary aria-label="カスタマイズと保存" title="カスタマイズと保存">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+          <path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9"/>
+          <circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/>
+        </svg>
+      </summary>
     <div class="control-panel">
+      <h1>カスタマイズと保存</h1>
       <div class="form-group">
         <label>🖼️ 背景を選ぶ</label>
         <div class="bg-selector">
@@ -55,16 +64,13 @@
         <button id="captureBtn" class="btn btn-secondary" onclick="captureImage()">
           📸 画像として保存 (PNG)
         </button>
-        <button id="replayBtn" class="btn btn-secondary" onclick="resetAnimation()">
+        <button id="replayBtn" class="btn btn-secondary" onclick="resetAnimation(); showCard()">
           🔄 最初から再生 / リセット
         </button>
       </div>
     </div>
+    </details>
   </div>
-
-  <footer>
-    <p>自作クリスマスカード・ダウンロードツール</p>
-  </footer>
 
   <script src="script.js"></script>
 </body>

@@ -9,7 +9,7 @@ canvas.height = CANVAS_HEIGHT;
 
 // アセット定義（assets/ フォルダに画像を配置してください）
 const assets = {
-  tree: 'assets/tree.png',
+  tree: 'assets/tree-off.png',
   bg_cabin: 'assets/bg_cabin.jpg',
   bg_brick: 'assets/bg_brick.jpg',
   bg_fireplace: 'assets/bg_fireplace.jpg',
@@ -42,6 +42,15 @@ const duration = document.getElementById('duration');
 const zoom = document.getElementById('zoom');
 const preview = document.getElementById('preview');
 let autoplay = false;
+const cardName = document.getElementById('cardName');
+const senderName = document.getElementById('senderName');
+cardName.value = senderName.value;
+cardName.addEventListener('input', () => { senderName.value = cardName.value; });
+senderName.addEventListener('input', () => { cardName.value = senderName.value; });
+cardName.addEventListener('focus', () => cardName.select());
+cardName.addEventListener('keydown', event => {
+  if (!event.isComposing && event.key === 'Enter') cardName.blur();
+});
 
 function smooth(t) {
   t = Math.max(0, Math.min(1, t));
@@ -64,9 +73,12 @@ function updateScene(now) {
   }
   const t = time - phaseStart;
   animTime = t * 60;
-  if (animState === 5 && !burst) {
-    burst = true;
-    launchFireworks();
+  starProgress = animState === 0 ? 0 : animState === 1 ? smooth(t / 2) : 1;
+  starPosition.x = starStart.x + (starTarget.x - starStart.x) * starProgress
+    + Math.sin(starProgress * Math.PI * 3) * 72;
+  starPosition.y = starStart.y + (starTarget.y - starStart.y) * starProgress;
+  while (animState === 5 && bursts < 12 && t >= bursts * 0.113) {
+    launchFirework(bursts++);
   }
   const focus = animState === 2 ? smooth((t - 0.35) / 1.65)
     : animState === 3 ? 1 : animState === 4 ? 1 - smooth((t - 0.25) / 1.75) : 0;
@@ -80,18 +92,20 @@ function updateScene(now) {
     if (time >= 12 && mediaRecorder.state === 'recording') mediaRecorder.stop();
   }
 }
-let burst = false;
+let bursts = 0;
 
 // パーティクル＆エフェクト
 let snowParticles = [];
 let sparkles = [];
 let fireworks = [];
-let starPosition = { x: CANVAS_WIDTH / 2, y: 1100 };
-let starTarget = { x: CANVAS_WIDTH / 2, y: 230 }; // ツリー頂点
+const tree = { x:100, y:180, w:600, h:1050 };
+const starTarget = { x:400, y:265 };
+const starStart = { x:280, y:1110 };
+let starPosition = { ...starStart };
 let starProgress = 0;
 
 // プレゼント箱の位置
-let giftBoxRect = { x: 380, y: 1040, w: 260, h: 260 };
+const giftBoxRect = { x: 420, y: 1050, w: 220, h: 220 };
 
 // 各アセットの読み込み
 function loadAssets() {
@@ -150,34 +164,25 @@ function changeBackground(key) {
   ));
   if (activeBtn) activeBtn.classList.add('active');
 
-  if (key === 'fireplace') {
-    starTarget = { x: 400, y: 265 };
-    giftBoxRect = { x: 420, y: 1050, w: 220, h: 220 };
-  } else if (key === 'brick') {
-    starTarget = { x: 378, y: 265 };
-    giftBoxRect = { x: 360, y: 1050, w: 230, h: 230 };
-  } else {
-    starTarget = { x: 378, y: 230 };
-    giftBoxRect = { x: 380, y: 1040, w: 260, h: 260 };
-  }
   resetAnimation();
 }
 
 function resetAnimation(auto = false) {
   autoplay = auto;
-  burst = false;
+  bursts = 0;
   startTime = performance.now();
   phaseStart = 0;
   animState = 0;
   animTime = 0;
   starProgress = 0;
-  starPosition = { x: CANVAS_WIDTH / 2, y: 1060 };
+  starPosition = { ...starStart };
   sparkles = [];
   fireworks = [];
   setupParticles();
 }
 
 canvas.addEventListener('pointerdown', (e) => {
+  cardName.blur();
   if (autoplay) return;
   const rect = canvas.getBoundingClientRect();
   const scaleX = CANVAS_WIDTH / rect.width;
@@ -217,6 +222,7 @@ function elapsed() {
 function animate() {
   ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
   updateScene(performance.now());
+  cardName.hidden = autoplay || animState !== 0;
   ctx.save();
   ctx.translate(camera.x, camera.y);
   ctx.scale(camera.z, camera.z);
@@ -229,19 +235,9 @@ function animate() {
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
   }
 
-  const treeImg = images['tree'];
-  if (treeImg && treeImg.complete && treeImg.naturalWidth > 0) {
-    let tx = 0, ty = 140, tw = CANVAS_WIDTH, th = 1100;
-    if (currentBgKey === 'fireplace') {
-      tx = 100; ty = 180; tw = 600; th = 1050;
-    } else if (currentBgKey === 'brick') {
-      tx = -10; ty = 180; tw = 780; th = 1050;
-    }
-    ctx.drawImage(treeImg, tx, ty, tw, th);
-  }
-
-  if (animState >= 2) {
-    drawIllumination();
+  if (images.tree.naturalWidth) {
+    ctx.drawImage(images.tree, tree.x, tree.y, tree.w, tree.h);
+    if (animState > 0) drawIllumination();
   }
 
   drawGiftBox();
@@ -276,7 +272,7 @@ function drawSnow() {
 
 function drawStarAndMagic() {
   if (animState === 0) {
-    starPosition = { x: CANVAS_WIDTH / 2, y: 1040 };
+
     const glow = 15 + Math.sin(animTime * 0.08) * 6;
     drawGlowingStar(starPosition.x, starPosition.y, glow, 36);
 
@@ -285,17 +281,9 @@ function drawStarAndMagic() {
     ctx.textAlign = 'center';
     ctx.shadowColor = 'rgba(255,215,0,0.8)';
     ctx.shadowBlur = 10;
-    if (!autoplay) ctx.fillText('✨ 星をタップ ✨', CANVAS_WIDTH / 2, starPosition.y + 65);
+    if (!autoplay) ctx.fillText('✨ 星をタップ ✨', starPosition.x, starPosition.y + 75);
     ctx.shadowBlur = 0;
   } else if (animState === 1) {
-    starProgress = smooth(animTime / 120);
-    const t = starProgress;
-    const ease = t * (2 - t);
-    const startX = CANVAS_WIDTH / 2;
-    const startY = 1040;
-    starPosition.x = startX + (starTarget.x - startX) * ease;
-    starPosition.y = startY + (starTarget.y - startY) * ease;
-
     if (Math.random() < 0.7) {
       sparkles.push({
         x: starPosition.x + (Math.random() * 20 - 10),
@@ -368,43 +356,99 @@ function drawGlowingStar(x, y, glowRadius, size) {
   ctx.restore();
 }
 
+// Pre-render soft glows once, shared by the garlands and fireworks.
+function glowSprite(color) {
+  const sprite = document.createElement('canvas');
+  sprite.width = sprite.height = 80;
+  const g = sprite.getContext('2d');
+  const light = g.createRadialGradient(40,40,0,40,40,40);
+  light.addColorStop(0, '#fff');
+  light.addColorStop(.08, '#fffce9');
+  light.addColorStop(.15, color);
+  light.addColorStop(.35, color + '66');
+  light.addColorStop(1, color + '00');
+  g.fillStyle = light;
+  g.fillRect(0,0,80,80);
+  return sprite;
+}
+const bulbs = ['#ffbf54','#ff455f','#69e5ff','#ffdf85','#76ffbf'].map(glowSprite);
+const lights = [];
+for (let row = 0; row < 10; row++) {
+  const radius = 39 + row * 21;
+  const count = 5 + row * 2;
+  for (let i = 0; i < count; i++) {
+    const x = 2 * i / (count - 1) - 1;
+    lights.push({
+      x: starTarget.x + radius * x,
+      y: 343 + row * 76 + 38 * (1 - x*x) + 10 * Math.sin(i * 7 + row),
+      sprite: bulbs[(i + row * 2) % bulbs.length]
+    });
+  }
+}
+
+// Draw ornaments independently so the branches stay fixed during the reveal.
+function makeBauble(highlight, mid, shade) {
+  const ball = document.createElement('canvas');
+  ball.width = ball.height = 96;
+  const g = ball.getContext('2d');
+  g.fillStyle = '#c89d4a';
+  g.fillRect(46, 0, 3, 17);
+  g.fillRect(37, 13, 22, 10);
+  const finish = g.createRadialGradient(34, 35, 1, 48, 54, 39);
+  for (const [at, color] of [[0,'white'],[.13,highlight],[.45,mid],[.83,shade],[1,mid]]) {
+    finish.addColorStop(at, color);
+  }
+  g.fillStyle = finish;
+  g.beginPath();
+  g.arc(48, 54, 38, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#ffffff88';
+  g.beginPath();
+  g.ellipse(31, 32, 9, 4, -.65, 0, Math.PI * 2);
+  g.fill();
+  return ball;
+}
+
+const ornaments = [
+  makeBauble('#ffaca4','#d31530','#590414'),
+  makeBauble('#fffbd3','#eab854','#815115'),
+  makeBauble('#e5f9ff','#629ace','#12345a'),
+  makeBauble('#ffffff','#fff3d9','#96775f')
+];
+const baubles = [];
+for (let row = 0; row < 9; row++) {
+  const count = 2 + Math.floor(row / 2);
+  for (let n = 0; n < count; n++) {
+    const x = (n + .5) * 2 / count - 1;
+    baubles.push({
+      x: starTarget.x + x * (61 + row * 21) + 12 * Math.sin(row * 5 + n),
+      y: 403 + row * 76 + 27 * (1 - x*x) + 9 * Math.cos(row + n),
+      size: 35 + row * 1.6 + 5 * Math.sin(n * 3 + row),
+      sprite: ornaments[(row + n * 3) % ornaments.length]
+    });
+  }
+}
+
 function drawIllumination() {
-  const dots = [
-    { rx: 0.5, ry: 0.45, c: '#ff3366' }, { rx: 0.42, ry: 0.48, c: '#ffcc00' }, { rx: 0.58, ry: 0.47, c: '#33ccff' },
-    { rx: 0.48, ry: 0.54, c: '#33ff99' }, { rx: 0.38, ry: 0.56, c: '#ff9900' }, { rx: 0.62, ry: 0.55, c: '#cc33ff' },
-    { rx: 0.52, ry: 0.62, c: '#ff3333' }, { rx: 0.32, ry: 0.64, c: '#ffff33' }, { rx: 0.68, ry: 0.63, c: '#33ffcc' },
-    { rx: 0.45, ry: 0.68, c: '#ff66cc' }, { rx: 0.55, ry: 0.70, c: '#3399ff' }, { rx: 0.37, ry: 0.73, c: '#ffcc00' },
-    { rx: 0.63, ry: 0.72, c: '#ff3300' }, { rx: 0.50, ry: 0.78, c: '#00ff66' }, { rx: 0.28, ry: 0.75, c: '#cc66ff' },
-    { rx: 0.72, ry: 0.76, c: '#ffff00' }, { rx: 0.42, ry: 0.82, c: '#ff3366' }, { rx: 0.58, ry: 0.83, c: '#33ccff' }
-  ];
-
-  const animProgress = animState === 2 ? Math.min(animTime / 60, 1) : 1;
-
   ctx.save();
-  for (let d of dots) {
-    let tx = 0, ty = 140, tw = CANVAS_WIDTH, th = 1100;
-    if (currentBgKey === 'fireplace') {
-      tx = 100; ty = 180; tw = 600; th = 1050;
-    } else if (currentBgKey === 'brick') {
-      tx = -10; ty = 180; tw = 780; th = 1050;
-    }
-
-    const px = tx + tw * d.rx;
-    const py = ty + th * d.ry;
-
-    const pulse = 1 + Math.sin(animTime * 0.1 + (d.rx * 10)) * 0.3;
-    const alpha = animProgress * (0.7 + Math.sin(animTime * 0.08 + (d.ry * 5)) * 0.3);
-
-    ctx.shadowColor = d.c;
-    ctx.shadowBlur = 15 * pulse;
-    ctx.fillStyle = d.c;
-    ctx.globalAlpha = alpha;
-    ctx.beginPath();
-    ctx.arc(px, py, (6 + Math.sin(animTime * 0.05) * 2) * animProgress, 0, Math.PI * 2);
-    ctx.fill();
+  for (const ball of baubles) {
+    const reveal = smooth((ball.y - starPosition.y) / 95);
+    if (!reveal) continue;
+    const size = ball.size * reveal;
+    ctx.globalAlpha = reveal;
+    ctx.drawImage(ball.sprite, ball.x-size/2, ball.y-size/2, size, size);
+  }
+  ctx.globalCompositeOperation = 'lighter';
+  const clock = performance.now() / 320;
+  for (const [i, light] of lights.entries()) {
+    const reveal = smooth((light.y - starPosition.y + 14) / 84);
+    if (!reveal) continue;
+    const pulse = Math.sin(clock + i * 4.7);
+    const r = 24 + 5 * pulse + 15 * (1 - reveal);
+    ctx.globalAlpha = reveal * (.82 + .18 * pulse);
+    ctx.drawImage(light.sprite, light.x-r, light.y-r, r*2, r*2);
   }
   ctx.restore();
-
 }
 
 function drawGiftBox() {
@@ -519,37 +563,34 @@ function drawLightPillarAndFireworks() {
       fireworks.splice(i, 1);
       continue;
     }
-    ctx.fillStyle = f.color;
-    ctx.globalAlpha = Math.max(f.life / 50, 0);
-    ctx.shadowColor = f.color;
-    ctx.shadowBlur = 6;
-    ctx.beginPath();
-    ctx.arc(f.x, f.y, f.size, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
+    ctx.globalAlpha = Math.min(1, f.life / 24);
+    if (f.sprite) {
+      const r = f.size * 4;
+      ctx.drawImage(f.sprite, f.x-r, f.y-r, r*2, r*2);
+    } else {
+      ctx.fillStyle = f.color;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.globalAlpha = 1;
   }
 }
 
-function launchFireworks() {
-  for (let k = 0; k < 3; k++) {
-    const fx = CANVAS_WIDTH * (0.25 + k * 0.25) + (Math.random() * 60 - 30);
-    const fy = 200 + Math.random() * 120;
-    const hue = [35, 190, 340][k];
-
-    for (let i = 0; i < 50; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = Math.random() * 6 + 2;
-      fireworks.push({
-        x: fx,
-        y: fy,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        size: Math.random() * 4 + 1.5,
-        color: `hsl(${hue + Math.random() * 20}, 100%, 75%)`,
-        life: Math.random() * 40 + 30
-      });
-    }
+function launchFirework(k) {
+  const fx = [142,606,330,525,200,635,115,460,255,590,164,410][k];
+  const fy = [340,415,515,298,615,565,440,665,320,386,530,395][k];
+  for (let i = 0; i < 50; i++) {
+    const angle = i * Math.PI * 2 / 50;
+    const speed = 3 + Math.random() * 4;
+    fireworks.push({
+      x: fx, y: fy,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 1,
+      size: Math.random() * 3 + 3,
+      sprite: bulbs[k % bulbs.length],
+      life: Math.random() * 24 + 36
+    });
   }
 }
 
@@ -563,7 +604,7 @@ function drawTextOverlays() {
     ctx.font = 'bold 36px "Hiragino Kaku Gothic ProN", sans-serif';
     ctx.shadowColor = 'rgba(255, 215, 0, 0.7)';
     ctx.shadowBlur = 12;
-    ctx.fillText(sender, CANVAS_WIDTH / 2, 160);
+    if (document.activeElement !== cardName) ctx.fillText(sender, CANVAS_WIDTH / 2, 160);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 22px "Hiragino Kaku Gothic ProN", sans-serif';
@@ -581,7 +622,7 @@ function drawTextOverlays() {
     ctx.font = 'bold 44px "Hiragino Kaku Gothic ProN", sans-serif';
     ctx.shadowColor = 'rgba(255, 215, 0, 0.8)';
     ctx.shadowBlur = 15;
-    ctx.fillText('メリークリスマス！', CANVAS_WIDTH / 2, 68);
+    ctx.fillText('メリークリスマス！', isRecording ? 378 : 292, 68, 366);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 19px "Hiragino Kaku Gothic ProN", sans-serif';
@@ -591,14 +632,14 @@ function drawTextOverlays() {
     const msgLines = getMessage().split('\n');
     if (msgLines.length > 2) msgLines.splice(1, Infinity, msgLines.slice(1).join(' '));
     msgLines.forEach((line, idx) => {
-      ctx.fillText(line, CANVAS_WIDTH / 2, 104 + idx * 26, 680);
+      ctx.fillText(line, CANVAS_WIDTH / 2, 119 + idx * 26, 680);
     });
 
     ctx.fillStyle = '#ffea9f';
     ctx.font = 'bold 26px "Hiragino Kaku Gothic ProN", sans-serif';
     ctx.shadowColor = 'rgba(212, 175, 55, 0.7)';
     ctx.shadowBlur = 10;
-    ctx.fillText(`From: ${getSenderName()}`, CANVAS_WIDTH / 2, 166);
+    ctx.fillText(`From: ${getSenderName()}`, CANVAS_WIDTH / 2, 177);
 
     ctx.restore();
   }
@@ -644,6 +685,7 @@ function startExport() {
     resetAnimation(true);
     isRecording = true;
     lock(true);
+    showCard();
     mediaRecorder.start();
   } catch (error) {
     console.warn(error.message);
@@ -661,9 +703,14 @@ function captureImage() {
   a.click();
 }
 
+const settings = document.querySelector('details');
+function showCard() {
+  settings.open = false;
+  window.scrollTo(0, 0);
+}
 preview.onclick = () => {
   resetAnimation(true);
-  canvas.scrollIntoView({block: 'center'});
+  showCard();
 };
 duration.onchange = () => resetAnimation();
 lock(true);

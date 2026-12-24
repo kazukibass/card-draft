@@ -20,41 +20,42 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   min-height: 100vh;
-  overflow-x: hidden;
-  padding-bottom: 40px;
+  min-height: 100dvh;
 }
-
-header {
-  width: 100%;
-  max-width: 450px;
-  padding: 20px 15px 10px;
-  text-align: center;
-}
-
-h1 {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--accent);
-  text-shadow: var(--text-glow);
-  margin-bottom: 5px;
-}
-
-.subtitle {
-  font-size: 0.85rem;
-  color: #b0c4de;
-}
-
 .app-container {
-  width: 100%;
-  max-width: 450px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 15px;
-  padding: 0 12px;
+  position: relative;
+  width: min(100%, 56.25vh);
+  width: min(100%, 56.25dvh);
 }
-
+#quickReset, summary {
+  list-style: none;
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  color: white;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+  border-radius: 50%;
+  background: #080f20a8;
+  border: 1px solid #ffffff40;
+}
+summary::-webkit-details-marker { display: none; }
+details[open] summary svg { display: none; }
+details[open] summary::after { content: '×'; font-size: 26px; }
+details[open] .control-panel {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  background: #0c1425f7;
+  padding: 20px;
+}
+h1 { font-size: 18px; margin: 0 36px 10px 0; }
 /* プレビューコンテナ */
 .preview-box {
   position: relative;
@@ -236,10 +237,30 @@ input[type="text"]:focus, textarea:focus {
   cursor: not-allowed;
 }
 
-footer {
-  margin-top: 25px;
-  font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.4);
-  text-align: center;
-}
 #zoom {width:75%;accent-color:gold} select {font:inherit;padding:6px} #preview {margin:14px 0}
+
+#quickReset { right: 50px; z-index: 1; }
+.preview-box { container-type: inline-size; }
+#cardName {
+  position: absolute;
+  top: 8.6%;
+  left: 16%;
+  width: 68%;
+  height: 6%;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: transparent;
+  caret-color: gold;
+  text-align: center;
+  font-size: max(16px, 4.76cqw);
+  font-weight: bold;
+}
+#cardName:focus {
+  color: gold;
+  border-radius: 0;
+  box-shadow: inset 0 -1px #ffdf73aa;
+  text-shadow: 0 1px 5px #000;
+}
+.app-container:has(details[open]) .preview-box { visibility: hidden; }
+details[open] .control-panel { z-index: 1; }
