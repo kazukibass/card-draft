@@ -90,7 +90,7 @@ canvas {
 .preview-box { container-type: inline-size; }
 #cardName {
   position: absolute;
-  top: 6.7%;
+  top: 10%;
   left: 4%;
   width: 92%;
   height: 7%;
