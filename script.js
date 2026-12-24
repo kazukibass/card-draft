@@ -293,7 +293,7 @@ function drawStarAndMagic() {
     drawGlowingStar(starPosition.x, starPosition.y, glow, 36);
 
     ctx.fillStyle = '#fff';
-    ctx.font = 'bold 24px sans-serif';
+    ctx.font = 'bold 30px sans-serif';
     ctx.textAlign = 'center';
     ctx.shadowColor = 'rgba(255,215,0,0.8)';
     ctx.shadowBlur = 10;
@@ -513,21 +513,20 @@ function drawGiftBox() {
 
   const sender = getSenderName();
   ctx.fillStyle = '#8b0000';
-  ctx.font = 'bold 28px "Hiragino Kaku Gothic ProN", sans-serif';
   ctx.textAlign = 'center';
   ctx.rotate(-0.08);
-  ctx.font = 'bold 20px sans-serif';
-  ctx.fillText(sender, gw * 0.08, gh * 0.18, gw * 0.32);
+  ctx.font = 'bold 24px sans-serif';
+  ctx.fillText(sender, gw * 0.08, gh * 0.18, gw * 0.35);
 
   ctx.restore();
 
   if (animState === 3) {
     ctx.fillStyle = '#fff';
-    ctx.font = 'bold 22px sans-serif';
+    ctx.font = 'bold 26px sans-serif';
     ctx.textAlign = 'center';
     ctx.shadowColor = 'rgba(255,215,0,0.8)';
     ctx.shadowBlur = 8;
-    if (!autoplay) ctx.fillText('🎁 プレゼントをタップ 🎁', cx, gy - 20);
+    if (!autoplay) ctx.fillText('🎁 プレゼントをタップ 🎁', cx, gy - 20, 300);
     ctx.shadowBlur = 0;
   }
 }
@@ -610,55 +609,56 @@ function launchFirework(k) {
   }
 }
 
+const displayFace = '"Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif';
+const bodyFace = '"Hiragino Sans", "Yu Gothic", sans-serif';
+
+function cardLine(text, y, size, gold = false) {
+  const center = CANVAS_WIDTH / 2;
+  const limit = CANVAS_WIDTH - 64;
+  ctx.font = 'bold ' + size + 'px ' + (gold ? displayFace : bodyFace);
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = gold ? 5 : 4;
+  ctx.strokeStyle = 'rgba(14,13,25,.72)';
+  ctx.shadowColor = '#050918';
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 3;
+  ctx.strokeText(text, center, y, limit);
+  ctx.shadowOffsetY = 0;
+  ctx.shadowBlur = gold ? 9 : 0;
+  ctx.shadowColor = '#ffaf3766';
+  const foil = ctx.createLinearGradient(0, y-size, 0, y);
+  foil.addColorStop(0, '#fff2b0');
+  foil.addColorStop(.45, '#fffbe3');
+  foil.addColorStop(1, '#ffc558');
+  ctx.fillStyle = gold ? foil : '#fffdf7';
+  ctx.fillText(text, center, y, limit);
+}
+
 function drawTextOverlays() {
-  if (animState === 0) {
-    const sender = getSenderName();
-    ctx.save();
-    ctx.textAlign = 'center';
+  if (animState !== 0 && animState !== 5) return;
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  const intro = animState === 0;
+  if (!intro) ctx.globalAlpha = Math.min(animTime / 60, 1);
+  const veil = ctx.createLinearGradient(0, 0, 0, intro ? 310 : 470);
+  veil.addColorStop(0, '#080d20a8');
+  veil.addColorStop(.65, '#080d2055');
+  veil.addColorStop(1, '#080d2000');
+  ctx.fillStyle = veil;
+  ctx.fillRect(0, 0, CANVAS_WIDTH, intro ? 310 : 470);
 
-    ctx.fillStyle = '#ffd700';
-    ctx.font = 'bold 36px "Hiragino Kaku Gothic ProN", sans-serif';
-    ctx.shadowColor = 'rgba(255, 215, 0, 0.7)';
-    ctx.shadowBlur = 12;
-    if (document.activeElement !== cardName) ctx.fillText(sender, CANVAS_WIDTH / 2, 160);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 22px "Hiragino Kaku Gothic ProN", sans-serif';
-    ctx.shadowColor = 'rgba(0,0,0,0.8)';
-    ctx.shadowBlur = 6;
-    ctx.fillText('さんからクリスマスのサプライズが届きました🎄', CANVAS_WIDTH / 2, 210);
-    ctx.restore();
-  } else if (animState === 5) {
-    const progress = Math.min(animTime / 60, 1);
-    ctx.save();
-    ctx.globalAlpha = progress;
-    ctx.textAlign = 'center';
-
-    ctx.fillStyle = '#ffdf6d';
-    ctx.font = 'bold 44px "Hiragino Kaku Gothic ProN", sans-serif';
-    ctx.shadowColor = 'rgba(255, 215, 0, 0.8)';
-    ctx.shadowBlur = 15;
-    ctx.fillText('メリークリスマス！', isRecording ? 378 : 292, 68, 366);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 19px "Hiragino Kaku Gothic ProN", sans-serif';
-    ctx.shadowColor = 'rgba(0,0,0,0.9)';
-    ctx.shadowBlur = 8;
-
-    const msgLines = getMessage().split('\n');
-    if (msgLines.length > 2) msgLines.splice(1, Infinity, msgLines.slice(1).join(' '));
-    msgLines.forEach((line, idx) => {
-      ctx.fillText(line, CANVAS_WIDTH / 2, 119 + idx * 26, 680);
-    });
-
-    ctx.fillStyle = '#ffea9f';
-    ctx.font = 'bold 26px "Hiragino Kaku Gothic ProN", sans-serif';
-    ctx.shadowColor = 'rgba(212, 175, 55, 0.7)';
-    ctx.shadowBlur = 10;
-    ctx.fillText(`From: ${getSenderName()}`, CANVAS_WIDTH / 2, 177);
-
-    ctx.restore();
+  if (intro) {
+    if (document.activeElement !== cardName) cardLine(getSenderName(), 164, 68, true);
+    cardLine('さんからクリスマスのサプライズが届きました', 218, 31);
+  } else {
+    cardLine('メリークリスマス！', 148, 68, true);
+    const lines = getMessage().split('\n');
+    if (lines.length > 2) lines.splice(1, Infinity, lines.slice(1).join(' '));
+    lines.forEach((line, index) => cardLine(line, 205 + index * 46, 34));
+    cardLine('From ' + getSenderName(), 354, 54, true);
   }
+  ctx.restore();
 }
 
 function lock(value) {
