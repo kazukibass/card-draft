@@ -99,8 +99,8 @@ let bursts = 0;
 let snowParticles = [];
 let sparkles = [];
 let fireworks = [];
-const tree = { x:100, y:180, w:600, h:1050 };
-const starTarget = { x:400, y:265 };
+const tree = { x:CANVAS_WIDTH / 2 - 300, y:180, w:600, h:1050 };
+const starTarget = { x:CANVAS_WIDTH / 2, y:265 };
 const starStart = { x:280, y:1110 };
 let starPosition = { ...starStart };
 let starProgress = 0;
@@ -516,7 +516,7 @@ function drawGiftBox() {
   ctx.textAlign = 'center';
   ctx.rotate(-0.08);
   ctx.font = 'bold 24px sans-serif';
-  ctx.fillText(sender, gw * 0.08, gh * 0.18, gw * 0.35);
+  ctx.fillText(sender, gw * 0.08, gh * 0.23, gw * 0.35);
 
   ctx.restore();
 
@@ -612,17 +612,31 @@ function launchFirework(k) {
 const displayFace = '"Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif';
 const bodyFace = '"Hiragino Sans", "Yu Gothic", sans-serif';
 
-function cardLine(text, y, size, gold = false) {
-  const center = CANVAS_WIDTH / 2;
-  const limit = CANVAS_WIDTH - 64;
-  ctx.font = 'bold ' + size + 'px ' + (gold ? displayFace : bodyFace);
+// Center the visible ink, including the side bearings of full-width punctuation.
+function cardLine(text, y, size, gold = false, suffix = '') {
+  const font = 'bold ' + size + 'px ' + (gold ? displayFace : bodyFace);
+  const plain = '400 31px ' + bodyFace;
+  ctx.save();
+  ctx.textAlign = 'left';
+  ctx.font = font;
+  const main = ctx.measureText(text);
+  const suffixX = main.width + 6;
+  ctx.font = plain;
+  const right = suffix ? suffixX + ctx.measureText(suffix).actualBoundingBoxRight
+                       : main.actualBoundingBoxRight;
+  const left = -main.actualBoundingBoxLeft;
+  const scale = Math.min(1, (CANVAS_WIDTH - 64) / Math.max(1, right - left));
+  ctx.translate(CANVAS_WIDTH / 2, 0);
+  ctx.scale(scale, 1);
+  const x = -(left + right) / 2;
+  ctx.font = font;
   ctx.lineJoin = 'round';
   ctx.lineWidth = gold ? 5 : 4;
   ctx.strokeStyle = 'rgba(14,13,25,.72)';
   ctx.shadowColor = '#050918';
   ctx.shadowBlur = 12;
   ctx.shadowOffsetY = 3;
-  ctx.strokeText(text, center, y, limit);
+  ctx.strokeText(text, x, y);
   ctx.shadowOffsetY = 0;
   ctx.shadowBlur = gold ? 9 : 0;
   ctx.shadowColor = '#ffaf3766';
@@ -631,7 +645,16 @@ function cardLine(text, y, size, gold = false) {
   foil.addColorStop(.45, '#fffbe3');
   foil.addColorStop(1, '#ffc558');
   ctx.fillStyle = gold ? foil : '#fffdf7';
-  ctx.fillText(text, center, y, limit);
+  ctx.fillText(text, x, y);
+  if (suffix) {
+    ctx.font = plain;
+    ctx.shadowColor = '#050918';
+    ctx.lineWidth = 3;
+    ctx.strokeText(suffix, x + suffixX, y);
+    ctx.fillStyle = '#fffdf7';
+    ctx.fillText(suffix, x + suffixX, y);
+  }
+  ctx.restore();
 }
 
 function drawTextOverlays() {
@@ -641,22 +664,22 @@ function drawTextOverlays() {
   ctx.textBaseline = 'alphabetic';
   const intro = animState === 0;
   if (!intro) ctx.globalAlpha = Math.min(animTime / 60, 1);
-  const veil = ctx.createLinearGradient(0, 0, 0, intro ? 310 : 470);
+  const veil = ctx.createLinearGradient(0, 0, 0, intro ? 365 : 510);
   veil.addColorStop(0, '#080d20a8');
   veil.addColorStop(.65, '#080d2055');
   veil.addColorStop(1, '#080d2000');
   ctx.fillStyle = veil;
-  ctx.fillRect(0, 0, CANVAS_WIDTH, intro ? 310 : 470);
+  ctx.fillRect(0, 0, CANVAS_WIDTH, intro ? 365 : 510);
 
   if (intro) {
-    if (document.activeElement !== cardName) cardLine(getSenderName(), 164, 68, true);
-    cardLine('さんからクリスマスのサプライズが届きました', 218, 31);
+    if (document.activeElement !== cardName) cardLine(getSenderName(), 208, 68, true, 'さん');
+    cardLine('からクリスマスのサプライズが届きました！', 268, 31);
   } else {
     cardLine('メリークリスマス！', 148, 68, true);
     const lines = getMessage().split('\n');
     if (lines.length > 2) lines.splice(1, Infinity, lines.slice(1).join(' '));
     lines.forEach((line, index) => cardLine(line, 205 + index * 46, 34));
-    cardLine('From ' + getSenderName(), 354, 54, true);
+    cardLine('From ' + getSenderName(), 398, 54, true);
   }
   ctx.restore();
 }
