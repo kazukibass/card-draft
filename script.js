@@ -699,11 +699,19 @@ function startExport() {
     lock(false);
   }
   try {
-    const mimeType = ['video/mp4;codecs=avc1.42E028', 'video/mp4', 'video/webm;codecs=vp8', 'video/webm']
-      .find(type => MediaRecorder.isTypeSupported(type));
-    if (!mimeType) throw Error();
     stream = canvas.captureStream(30);
-    mediaRecorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 6000000 });
+    mediaRecorder = null;
+    for (const mimeType of ['video/mp4;codecs=avc1.42E028', 'video/mp4', 'video/webm;codecs=vp8', 'video/webm', '']) {
+      if (mimeType && !MediaRecorder.isTypeSupported(mimeType)) continue;
+      try {
+        mediaRecorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 6000000 });
+        mediaRecorder.start();
+        break;
+      } catch {
+        mediaRecorder = null;
+      }
+    }
+    if (!mediaRecorder) throw Error('録画形式が見つかりません');
     recordedChunks = [];
     mediaRecorder.ondataavailable = e => {
       if (e.data.size) recordedChunks.push(e.data);
@@ -713,11 +721,15 @@ function startExport() {
     mediaRecorder.onstop = () => {
       finish();
       if (failed || !recordedChunks.length) return alert('録画に失敗しました');
-      const blob = new Blob(recordedChunks, { type: mimeType.split(';')[0] });
+      const mimeType = (recordedChunks[0].type || mediaRecorder.mimeType || 'video/webm').split(';')[0];
+      const blob = new Blob(recordedChunks, { type: mimeType });
+      recordedChunks = [];
+      const name = 'christmas_card.' + (mimeType.includes('mp4') ? 'mp4' : 'webm');
+      if (android) return showMovie(blob, name);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'christmas_card.' + (mimeType.includes('mp4') ? 'mp4' : 'webm');
+      a.download = name;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     };
@@ -725,7 +737,6 @@ function startExport() {
     isRecording = true;
     lock(true);
     showCard();
-    mediaRecorder.start();
   } catch (error) {
     console.warn(error.message);
     finish();
@@ -773,9 +784,65 @@ let generation = 0;
 let stillURL;
 let stillFile;
 
+const android = navigator.userAgentData?.platform === 'Android' || /Android/i.test(navigator.userAgent);
+const androidHelp = '保存先は Chrome の右上の「︙」から「ダウンロード」を開いて確認できます。';
+const moviePreview = document.getElementById('moviePreview');
+const movieDownload = document.getElementById('downloadMovie');
+const movieShare = document.getElementById('shareMovie');
+const movieStatus = document.getElementById('movieStatus');
+if (android) {
+  saveSheet.classList.add('android');
+  share.textContent = '画像を共有';
+  download.textContent = '画像をダウンロード（PNG）';
+}
+function switchPanel(movie) {
+  document.getElementById('saveTitle').textContent = movie ? '動画ができました' : 'カードを保存';
+  document.getElementById('moviePanel').hidden = !movie;
+  document.getElementById('stillPanel').hidden = movie;
+}
+function showMovie(blob, name) {
+  switchPanel(true);
+  moviePreview.src = movieDownload.href = URL.createObjectURL(blob);
+  movieDownload.download = name;
+  movieDownload.textContent = '動画をダウンロード（' + name.split('.').pop().toUpperCase() + '）';
+  movieStatus.textContent = androidHelp;
+  movieDownload.onclick = () => {
+    movieStatus.textContent = '確認が出たら「ダウンロード」を押してください。' + androidHelp;
+  };
+  movieShare.hidden = true;
+  setSave(true);
+  try {
+    const files = [new File([blob], name, { type: blob.type })];
+    if (!navigator.share || !navigator.canShare?.({files})) return;
+    movieShare.hidden = false;
+    movieShare.onclick = async () => {
+      try {
+        await navigator.share({files});
+      } catch (error) {
+        if (error.name !== 'AbortError') movieStatus.textContent = '共有できませんでした。動画をダウンロードしてください。';
+      }
+    };
+  } catch {
+    // The download link remains available without file sharing.
+  }
+}
+function releaseURL(url) {
+  // Some download managers consume the URL after the sheet closes.
+  if (url) setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+function clearMovie() {
+  if (!moviePreview.hasAttribute('src')) return;
+  moviePreview.pause();
+  releaseURL(moviePreview.src);
+  moviePreview.removeAttribute('src');
+  moviePreview.load();
+  movieDownload.removeAttribute('href');
+  movieShare.onclick = null;
+}
+
 function clearImage() {
   generation++;
-  if (stillURL) URL.revokeObjectURL(stillURL);
+  releaseURL(stillURL);
   stillURL = stillFile = null;
   stillPreview.removeAttribute('src');
   download.removeAttribute('href');
@@ -783,6 +850,7 @@ function clearImage() {
 }
 
 function prepareImage() {
+  switchPanel(false);
   clearImage();
   const id = generation;
   imageStatus.textContent = '画像を準備中…';
@@ -793,7 +861,7 @@ function prepareImage() {
   }, 8000);
   const failed = () => {
     clearTimeout(timeout);
-    imageStatus.textContent = '画像を作成できませんでした。Safariなどのブラウザで公開ページを開き直してください。';
+    imageStatus.textContent = '画像を作成できませんでした。ChromeやSafariで公開ページを開き直してください。';
   };
   try {
     canvas.toBlob(blob => {
@@ -805,13 +873,13 @@ function prepareImage() {
       stillPreview.src = download.href = stillURL;
       download.download = name;
       stillPreview.hidden = download.hidden = false;
-      imageStatus.textContent = '画像を長押しして保存することもできます。';
+      imageStatus.textContent = android ? androidHelp : '画像を長押しして保存することもできます。';
       try {
         if (!navigator.share || !navigator.canShare) return;
         stillFile = new File([blob], name, { type: 'image/png' });
         if (!navigator.canShare({ files: [stillFile] })) return;
         share.hidden = false;
-        imageStatus.textContent = 'iPhoneでは共有メニューで「画像を保存」を選んでください。';
+        imageStatus.textContent = android ? androidHelp : 'iPhoneでは共有メニューで「画像を保存」を選んでください。';
       } catch {
         // File sharing may be unavailable in embedded browsers.
       }
@@ -822,7 +890,7 @@ function prepareImage() {
 }
 
 download.onclick = () => {
-  imageStatus.textContent = '保存が始まらない場合は、上の画像を長押ししてください。';
+  imageStatus.textContent = android ? androidHelp + ' 保存が始まらない場合は画像を長押ししてください。' : '保存が始まらない場合は、上の画像を長押ししてください。';
 };
 share.onclick = async () => {
   const id = generation;
@@ -835,7 +903,10 @@ share.onclick = async () => {
   }
 };
 saveSheet.addEventListener('close', () => {
-  if (!saveSheet.open) clearImage();
+  if (!saveSheet.open) {
+    clearMovie();
+    clearImage();
+  }
 });
 quickSave.addEventListener('click', prepareImage);
 document.getElementById('captureBtn').onclick = () => {
