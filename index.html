@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>名前入り 動くクリスマスカードメーカー</title>
-  <link rel="stylesheet" href="style.css?v=png2">
+  <link rel="stylesheet" href="style.css?v=android1">
 </head>
 <body class="kui-app-shell" data-nav-placement="bottom" data-nav-layout="overlay" data-nav-collapse="hide" data-nav-state="collapsed">
 
@@ -42,7 +42,13 @@
           <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
         </button>
       </header>
-      <div class="control-panel">
+      <div class="control-panel" id="moviePanel" hidden>
+        <video id="moviePreview" controls playsinline preload="metadata" aria-label="作成した動画"></video>
+        <a id="downloadMovie" download>動画をダウンロード</a>
+        <button id="shareMovie" hidden>動画を共有</button>
+        <p id="movieStatus" role="status"></p>
+      </div>
+      <div class="control-panel" id="stillPanel">
         <button id="saveMovie">動画を最初から保存</button>
         <img id="stillPreview" alt="保存する場面" hidden>
         <p id="imageStatus" role="status"></p>
@@ -84,6 +90,6 @@
     </dialog>
   </div>
 
-  <script src="script.js?v=png2"></script>
+  <script src="script.js?v=android1"></script>
 </body>
 </html>
