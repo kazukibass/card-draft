@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>名前入り 動くクリスマスカードメーカー</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header>
+    <h1>🎄 Christmas Card Maker 🎄</h1>
+    <p class="subtitle">名前を入れて動くカードを作り、動画や画像を保存</p>
+  </header>
+
+  <div class="app-container">
+    <!-- プレビュー領域 -->
+    <div class="preview-box">
+      <div id="recordingStatus" class="overlay-status">
+        <div class="dot-pulse"></div>
+        <span>動画を作成中... (<span id="recProgress">0</span>%)</span>
+      </div>
+      <canvas id="cardCanvas"></canvas>
+    </div>
+
+    <!-- 設定パネル -->
+    <div class="control-panel">
+      <div class="form-group">
+        <label>🖼️ 背景を選ぶ</label>
+        <div class="bg-selector">
+          <button class="bg-btn active" onclick="changeBackground('cabin')">山小屋とオーロラ</button>
+          <button class="bg-btn" onclick="changeBackground('brick')">街のレンガ壁</button>
+          <button class="bg-btn" onclick="changeBackground('fireplace')">暖炉の前</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="senderName">✍️ 送り主の名前</label>
+        <input type="text" id="senderName" value="サンタ" placeholder="お名前を入力してください" maxlength="10">
+      </div>
+
+      <div class="form-group">
+        <label for="cardMessage">💌 メッセージ</label>
+        <textarea id="cardMessage" rows="2" placeholder="メッセージを入力">いつも光と平和と愛に包まれますように！</textarea>
+      </div>
+
+      <label for="zoom">プレゼントのズーム倍率</label>
+      <input type="range" id="zoom" min="1" max="2.4" step=".1" value="1.9" oninput="this.nextElementSibling.value=this.value+'倍'"><output>1.9倍</output>
+      <label>動画の長さ <select id="duration"><option value="12">12秒</option><option value="22">22秒</option></select></label>
+      <button id="preview" class="btn btn-secondary">自動プレビュー</button>
+      <div class="btn-group">
+        <button id="recordBtn" class="btn btn-primary" onclick="startExport()">
+          🎥 動画として保存 (WebM / MP4)
+        </button>
+        <button id="captureBtn" class="btn btn-secondary" onclick="captureImage()">
+          📸 画像として保存 (PNG)
+        </button>
+        <button id="replayBtn" class="btn btn-secondary" onclick="resetAnimation()">
+          🔄 最初から再生 / リセット
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>自作クリスマスカード・ダウンロードツール</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
