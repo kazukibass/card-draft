@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>名前入り 動くクリスマスカードメーカー</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=png2">
 </head>
 <body class="kui-app-shell" data-nav-placement="bottom" data-nav-layout="overlay" data-nav-collapse="hide" data-nav-state="collapsed">
 
@@ -44,7 +44,10 @@
       </header>
       <div class="control-panel">
         <button id="saveMovie">動画を最初から保存</button>
-        <button id="saveStill">この場面を画像で保存（PNG）</button>
+        <img id="stillPreview" alt="保存する場面" hidden>
+        <p id="imageStatus" role="status"></p>
+        <button id="shareStill" hidden>画像を共有・写真に保存</button>
+        <a id="saveStill" hidden download>PNGをダウンロード</a>
       </div>
     </dialog>
     <dialog id="settings" class="kui-nav" data-surface="glass" aria-labelledby="settingsTitle">
@@ -73,7 +76,7 @@
         <label class="row">動画の長さ<select id="duration"><option value="12">12秒</option><option value="22">22秒</option></select></label>
         <button id="preview">自動プレビュー</button>
         <div class="actions">
-          <button id="captureBtn" onclick="captureImage()">画像を保存</button>
+          <button id="captureBtn">画像を保存</button>
           <button id="recordBtn" onclick="startExport()">動画を保存</button>
         </div>
         <button id="replayBtn" onclick="resetAnimation(); showCard()">最初に戻る</button>
@@ -81,6 +84,6 @@
     </dialog>
   </div>
 
-  <script src="script.js"></script>
+  <script src="script.js?v=png2"></script>
 </body>
 </html>
