@@ -11,7 +11,7 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+  font-family: var(--kz-font-sans);
 }
 
 body {
@@ -29,33 +29,6 @@ body {
   width: min(100%, 56.25vh);
   width: min(100%, 56.25dvh);
 }
-#quickReset, summary {
-  list-style: none;
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  color: white;
-  width: 44px;
-  height: 44px;
-  cursor: pointer;
-  border-radius: 50%;
-  background: #080f20a8;
-  border: 1px solid #ffffff40;
-}
-summary::-webkit-details-marker { display: none; }
-details[open] summary svg { display: none; }
-details[open] summary::after { content: '×'; font-size: 26px; }
-details[open] .control-panel {
-  position: absolute;
-  inset: 0;
-  overflow-y: auto;
-  background: #0c1425f7;
-  padding: 20px;
-}
-h1 { font-size: 18px; margin: 0 36px 10px 0; }
 /* プレビューコンテナ */
 .preview-box {
   position: relative;
@@ -113,132 +86,6 @@ canvas {
   to { transform: scale(1.3); opacity: 1; }
 }
 
-/* コントロールパネル */
-.control-panel {
-  width: 100%;
-  background: var(--glass);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--glass-border);
-  border-radius: 16px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-label {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--accent);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-input[type="text"], textarea {
-  background: rgba(0, 0, 0, 0.4);
-  border: 1px solid var(--glass-border);
-  border-radius: 8px;
-  padding: 10px 12px;
-  color: #fff;
-  font-size: 0.95rem;
-  outline: none;
-  transition: border-color 0.2s;
-}
-
-input[type="text"]:focus, textarea:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 5px rgba(212, 175, 55, 0.3);
-}
-
-/* 背景切り替えタブ */
-.bg-selector {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-.bg-btn {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--glass-border);
-  border-radius: 8px;
-  padding: 8px 4px;
-  color: #ccc;
-  font-size: 0.75rem;
-  cursor: pointer;
-  transition: all 0.2s;
-  text-align: center;
-}
-
-.bg-btn.active {
-  background: rgba(212, 175, 55, 0.2);
-  border-color: var(--accent);
-  color: #fff;
-  font-weight: bold;
-  box-shadow: 0 0 8px rgba(212, 175, 55, 0.25);
-}
-
-/* ボタン群 */
-.btn-group {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 5px;
-}
-
-.btn {
-  width: 100%;
-  padding: 12px;
-  border-radius: 10px;
-  border: none;
-  font-size: 0.95rem;
-  font-weight: bold;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: transform 0.1s, opacity 0.2s;
-}
-
-.btn-primary {
-  background: linear-gradient(135deg, #d4af37, #f3e5ab, #aa7c11);
-  color: #1a1005;
-  box-shadow: 0 4px 15px rgba(212, 175, 55, 0.4);
-}
-
-.btn-primary:hover {
-  background: linear-gradient(135deg, #e5be49, #fff0bc, #bc8d1b);
-}
-
-.btn-secondary {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #fff;
-}
-
-.btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.15);
-}
-
-.btn:active {
-  transform: scale(0.98);
-}
-
-.btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-#zoom {width:75%;accent-color:gold} select {font:inherit;padding:6px} #preview {margin:14px 0}
-
 #quickReset { right: 50px; z-index: 1; }
 .preview-box { container-type: inline-size; }
 #cardName {
@@ -262,5 +109,138 @@ input[type="text"]:focus, textarea:focus {
   box-shadow: inset 0 -1px #ffdf73aa;
   text-shadow: 0 1px 5px #000;
 }
-.app-container:has(details[open]) .preview-box { visibility: hidden; }
-details[open] .control-panel { z-index: 1; }
+
+/* kazuki-ui prototype v0.1.0 — structural tokens and semantic color contract */
+:root {
+  color-scheme: light dark;
+
+  --kz-font-sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", Meiryo, system-ui, sans-serif;
+  --kz-font-serif: "Hiragino Mincho ProN", "Yu Mincho", YuMincho, "Noto Serif JP", serif;
+  --kz-font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --kz-space-1: 0.25rem;
+  --kz-space-2: 0.5rem;
+  --kz-space-3: 0.75rem;
+  --kz-space-4: 1rem;
+  --kz-space-5: 1.5rem;
+  --kz-space-6: 2rem;
+
+  --kz-radius-sm: 0.375rem;
+  --kz-radius-md: 0.625rem;
+  --kz-radius-lg: 1rem;
+  --kz-radius-pill: 999px;
+
+  --kz-shadow-sm: 0 1px 2px rgb(22 25 28 / 5%);
+  --kz-shadow-md: 0 6px 20px rgb(22 25 28 / 8%);
+
+  --kz-touch-min: 44px;
+  --kz-nav-bottom-size: clamp(4rem, 10dvh, 5.25rem);
+  --kz-nav-inline-size: clamp(11.25rem, 16vw, 15rem);
+  --kz-nav-rail-size: 3.5rem;
+  --kz-nav-handle-size: 2.25rem;
+  --kz-z-nav: 100;
+
+  --kz-hover-opacity: 8%;
+  --kz-pressed-opacity: 14%;
+  --kz-selected-opacity: 18%;
+  --kz-disabled-opacity: 45%;
+  --kz-focus-width: 3px;
+  --kz-motion-fast: 120ms;
+  --kz-motion-normal: 220ms;
+  --kz-motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:root { color-scheme: dark; --accent: #f6d58d; }
+button, select, input, textarea {
+  font: inherit;
+  color: inherit;
+  min-height: var(--kz-touch-min);
+  border-radius: var(--kz-radius-md);
+  border: 1px solid var(--glass-border);
+  background-color: #ffffff09;
+  padding: 8px 12px;
+  transition: background-color var(--kz-motion-fast), transform var(--kz-motion-fast);
+}
+button, select { cursor: pointer; }
+button:disabled { opacity: var(--kz-disabled-opacity); cursor: default; }
+button { font-size: 14px; font-weight: 600; }
+#quickReset, .kui-nav__toggle, #closeMenu {
+  display: grid;
+  place-items: center;
+  width: var(--kz-touch-min);
+  padding: 0;
+  border-radius: var(--kz-radius-pill);
+  background-color: #080f20a8;
+}
+#quickReset, .kui-nav__toggle { position: absolute; top: 4px; }
+.kui-nav__toggle { right: 4px; }
+.kui-nav {
+  position: fixed;
+  inset: auto 0 0;
+  margin-inline: auto;
+  width: min(100%, 480px);
+  max-width: 100%;
+  max-height: 90dvh;
+  overscroll-behavior: contain;
+  color: #fff;
+  border: 1px solid var(--glass-border);
+  border-radius: 20px 20px 0 0;
+  background: #10192bed;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  transform: translateY(100%);
+  transition: transform var(--kz-motion-normal) var(--kz-motion-ease);
+}
+@supports (transition-behavior: allow-discrete) {
+  .kui-nav {
+    transition: transform 220ms var(--kz-motion-ease), display 220ms allow-discrete, overlay 220ms allow-discrete;
+  }
+}
+[data-nav-state="expanded"] .kui-nav[open] { transform: translateY(0); }
+@starting-style {
+  [data-nav-state="expanded"] .kui-nav[open] { transform: translateY(100%); }
+}
+.kui-nav::backdrop { background: #02061580; }
+header, .row { display: flex; align-items: center; justify-content: space-between; }
+header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 10px 16px 10px 20px;
+  background: #111a2b;
+  border-bottom: 1px solid var(--glass-border);
+}
+h1 { font-size: 18px; }
+.control-panel {
+  display: grid;
+  gap: 16px;
+  padding: 16px 20px calc(20px + env(safe-area-inset-bottom));
+}
+fieldset { min-width: 0; border: 0; }
+legend, label, output { font-size: 14px; font-weight: 600; }
+legend { margin-bottom: 8px; }
+label { display: grid; gap: 8px; }
+input, textarea, select { font-size: 16px; min-width: 0; font-weight: 400; }
+textarea { resize: vertical; }
+#zoom { accent-color: var(--accent); padding: 0; margin-block: -14px; }
+output, #replayBtn { color: var(--accent); }
+.actions, .bg-selector { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; }
+.bg-selector { grid-template-columns: repeat(3,1fr); }
+.bg-btn { padding-inline: 2px; }
+#recordBtn { background: var(--accent); color: #131925; }
+button[aria-pressed="true"] {
+  background-color: color-mix(in srgb, var(--accent) var(--kz-selected-opacity), transparent);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+@media (hover: hover) {
+  button:enabled:hover { box-shadow: inset 0 0 0 60px rgb(246 213 141 / 8%); }
+}
+button:enabled:active {
+  box-shadow: inset 0 0 0 60px rgb(246 213 141 / 14%);
+  transform: scale(.98);
+}
+:focus-visible { outline: var(--kz-focus-width) solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .kui-nav, button { transition: none; }
+}
