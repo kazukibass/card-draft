@@ -10,6 +10,7 @@ canvas.height = CANVAS_HEIGHT;
 // アセット定義（assets/ フォルダに画像を配置してください）
 const assets = {
   tree: 'assets/tree-off.png',
+  original: 'assets/tree.png',
   bg_cabin: 'assets/bg_cabin.jpg',
   bg_brick: 'assets/bg_brick.jpg',
   bg_fireplace: 'assets/bg_fireplace.jpg',
@@ -158,12 +159,9 @@ function getMessage() {
 
 function changeBackground(key) {
   currentBgKey = key;
-  document.querySelectorAll('.bg-btn').forEach(btn => btn.classList.remove('active'));
-  const activeBtn = Array.from(document.querySelectorAll('.bg-btn')).find(b => b.textContent.includes(
-    key === 'cabin' ? '山小屋' : key === 'brick' ? '街の' : '暖炉'
-  ));
-  if (activeBtn) activeBtn.classList.add('active');
-
+  for (const button of document.querySelectorAll('[data-bg]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.bg === key));
+  }
   resetAnimation();
 }
 
@@ -219,6 +217,23 @@ function elapsed() {
   return (performance.now() - startTime) * 12 / (+duration.value * 1000);
 }
 
+// Restore the trunk and wrapped stand from the 756 × 1344 original.
+function drawTreeBase() {
+  ctx.save();
+  ctx.translate(tree.x + tree.w / 2, tree.y + tree.h - 75);
+  ctx.scale(1, .23);
+  const shadow = ctx.createRadialGradient(0, 0, 0, 0, 0, 184);
+  shadow.addColorStop(0, '#080909ae');
+  shadow.addColorStop(1, '#08090900');
+  ctx.fillStyle = shadow;
+  ctx.fillRect(-184, -184, 368, 368);
+  ctx.restore();
+  if (images.original.naturalWidth) {
+    ctx.drawImage(images.original, 223, 1136, 282, 130,
+      tree.x + tree.w / 2 - 114, tree.y + tree.h - 145, 228, 105);
+  }
+}
+
 function animate() {
   ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
   updateScene(performance.now());
@@ -236,6 +251,7 @@ function animate() {
   }
 
   if (images.tree.naturalWidth) {
+    drawTreeBase();
     ctx.drawImage(images.tree, tree.x, tree.y, tree.w, tree.h);
     if (animState > 0) drawIllumination();
   }
@@ -281,7 +297,7 @@ function drawStarAndMagic() {
     ctx.textAlign = 'center';
     ctx.shadowColor = 'rgba(255,215,0,0.8)';
     ctx.shadowBlur = 10;
-    if (!autoplay) ctx.fillText('✨ 星をタップ ✨', starPosition.x, starPosition.y + 75);
+    if (!autoplay) ctx.fillText('✨ 星をタップ ✨', starPosition.x, starPosition.y + 119);
     ctx.shadowBlur = 0;
   } else if (animState === 1) {
     if (Math.random() < 0.7) {
@@ -703,9 +719,36 @@ function captureImage() {
   a.click();
 }
 
-const settings = document.querySelector('details');
+const settings = document.getElementById('settings');
+const menuToggle = document.querySelector('.kui-nav__toggle');
+function setMenu(open) {
+  document.body.dataset.navState = open ? 'expanded' : 'collapsed';
+  menuToggle.setAttribute('aria-expanded', String(open));
+  if (open) {
+    settings.showModal();
+    settings.scrollTop = 0;
+  } else {
+    settings.close();
+    if (!menuToggle.disabled) menuToggle.focus({preventScroll: true});
+  }
+}
+menuToggle.onclick = () => setMenu(true);
+document.getElementById('closeMenu').onclick = () => setMenu(false);
+settings.oncancel = event => {
+  event.preventDefault();
+  setMenu(false);
+};
+settings.onclick = event => {
+  if (event.target !== settings) return;
+  const rect = settings.getBoundingClientRect();
+  if (event.clientY < rect.top || event.clientX < rect.left || event.clientX > rect.right) setMenu(false);
+};
+for (const button of document.querySelectorAll('[data-bg]')) {
+  button.onclick = () => changeBackground(button.dataset.bg);
+}
+zoom.oninput = () => document.getElementById('zoomValue').value = zoom.value + '倍';
 function showCard() {
-  settings.open = false;
+  setMenu(false);
   window.scrollTo(0, 0);
 }
 preview.onclick = () => {

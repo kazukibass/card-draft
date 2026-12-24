@@ -6,7 +6,7 @@
   <title>名前入り 動くクリスマスカードメーカー</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="kui-app-shell" data-nav-placement="bottom" data-nav-layout="overlay" data-nav-collapse="hide" data-nav-state="collapsed">
 
   <div class="app-container">
     <!-- プレビュー領域 -->
@@ -24,52 +24,43 @@
       <input id="cardName" type="text" aria-label="カードの送り主の名前" maxlength="10" autocomplete="off" enterkeyhint="done" hidden>
     </div>
 
-    <!-- 設定パネル -->
-    <details>
-      <summary aria-label="カスタマイズと保存" title="カスタマイズと保存">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
-          <path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9"/>
-          <circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/>
-        </svg>
-      </summary>
-    <div class="control-panel">
-      <h1>カスタマイズと保存</h1>
-      <div class="form-group">
-        <label>🖼️ 背景を選ぶ</label>
-        <div class="bg-selector">
-          <button class="bg-btn active" onclick="changeBackground('cabin')">山小屋とオーロラ</button>
-          <button class="bg-btn" onclick="changeBackground('brick')">街のレンガ壁</button>
-          <button class="bg-btn" onclick="changeBackground('fireplace')">暖炉の前</button>
+    <button class="kui-nav__toggle" aria-label="カスタマイズと保存" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <path d="M3 6h18M3 12h18M3 18h18"/>
+      </svg>
+    </button>
+    <dialog id="settings" class="kui-nav" data-surface="glass" aria-labelledby="settingsTitle">
+      <header>
+        <h1 id="settingsTitle">カスタマイズと保存</h1>
+        <button id="closeMenu" aria-label="閉じる" autofocus>
+          <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+        </button>
+      </header>
+      <div class="control-panel">
+        <fieldset>
+          <legend>背景</legend>
+          <div class="bg-selector">
+            <button class="bg-btn" data-bg="cabin" aria-pressed="true">山小屋</button>
+            <button class="bg-btn" data-bg="brick" aria-pressed="false">レンガの街</button>
+            <button class="bg-btn" data-bg="fireplace" aria-pressed="false">暖炉</button>
+          </div>
+        </fieldset>
+        <label>送り主の名前<input type="text" id="senderName" value="サンタ" maxlength="10"></label>
+        <label>メッセージ<textarea id="cardMessage" rows="2">いつも光と平和と愛に包まれますように！</textarea></label>
+        <div class="row">
+          <label for="zoom">箱へのズーム</label>
+          <output for="zoom" id="zoomValue">1.9倍</output>
         </div>
+        <input type="range" id="zoom" min="1" max="2.4" step=".1" value="1.9">
+        <label class="row">動画の長さ<select id="duration"><option value="12">12秒</option><option value="22">22秒</option></select></label>
+        <button id="preview">自動プレビュー</button>
+        <div class="actions">
+          <button id="captureBtn" onclick="captureImage()">画像を保存</button>
+          <button id="recordBtn" onclick="startExport()">動画を保存</button>
+        </div>
+        <button id="replayBtn" onclick="resetAnimation(); showCard()">最初に戻る</button>
       </div>
-
-      <div class="form-group">
-        <label for="senderName">✍️ 送り主の名前</label>
-        <input type="text" id="senderName" value="サンタ" placeholder="お名前を入力してください" maxlength="10">
-      </div>
-
-      <div class="form-group">
-        <label for="cardMessage">💌 メッセージ</label>
-        <textarea id="cardMessage" rows="2" placeholder="メッセージを入力">いつも光と平和と愛に包まれますように！</textarea>
-      </div>
-
-      <label for="zoom">プレゼントのズーム倍率</label>
-      <input type="range" id="zoom" min="1" max="2.4" step=".1" value="1.9" oninput="this.nextElementSibling.value=this.value+'倍'"><output>1.9倍</output>
-      <label>動画の長さ <select id="duration"><option value="12">12秒</option><option value="22">22秒</option></select></label>
-      <button id="preview" class="btn btn-secondary">自動プレビュー</button>
-      <div class="btn-group">
-        <button id="recordBtn" class="btn btn-primary" onclick="startExport()">
-          🎥 動画として保存 (WebM / MP4)
-        </button>
-        <button id="captureBtn" class="btn btn-secondary" onclick="captureImage()">
-          📸 画像として保存 (PNG)
-        </button>
-        <button id="replayBtn" class="btn btn-secondary" onclick="resetAnimation(); showCard()">
-          🔄 最初から再生 / リセット
-        </button>
-      </div>
-    </div>
-    </details>
+    </dialog>
   </div>
 
   <script src="script.js"></script>
