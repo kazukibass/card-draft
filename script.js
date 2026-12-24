@@ -733,15 +733,6 @@ function startExport() {
   }
 }
 
-function captureImage(frame = canvas) {
-  if (location.protocol === "file:") return alert("画像保存にはWebサーバー経由で開いてください。");
-  const dataURL = frame.toDataURL('image/png');
-  const a = document.createElement('a');
-  a.href = dataURL;
-  a.download = `christmas_card_${getSenderName()}.png`;
-  a.click();
-}
-
 const settings = document.getElementById('settings');
 const menuToggle = document.querySelector('.kui-nav__toggle');
 function bindSheet(dialog, trigger, closeButton) {
@@ -773,17 +764,84 @@ const setMenu = bindSheet(settings, menuToggle, document.getElementById('closeMe
 const saveSheet = document.getElementById('saveOptions');
 const quickSave = document.getElementById('quickSave');
 const setSave = bindSheet(saveSheet, quickSave, document.getElementById('closeSave'));
-// Keep the selected frame while the animation continues behind the sheet.
-const still = document.createElement('canvas');
-still.width = canvas.width;
-still.height = canvas.height;
-quickSave.addEventListener('click', () => {
-  still.getContext('2d').drawImage(canvas, 0, 0);
+// Snapshot immediately. The later share tap must retain user activation.
+const stillPreview = document.getElementById('stillPreview');
+const download = document.getElementById('saveStill');
+const share = document.getElementById('shareStill');
+const imageStatus = document.getElementById('imageStatus');
+let generation = 0;
+let stillURL;
+let stillFile;
+
+function clearImage() {
+  generation++;
+  if (stillURL) URL.revokeObjectURL(stillURL);
+  stillURL = stillFile = null;
+  stillPreview.removeAttribute('src');
+  download.removeAttribute('href');
+  stillPreview.hidden = download.hidden = share.hidden = true;
+}
+
+function prepareImage() {
+  clearImage();
+  const id = generation;
+  imageStatus.textContent = '画像を準備中…';
   document.getElementById('saveMovie').textContent = '動画を最初から保存（' + duration.value + '秒）';
+  const timeout = setTimeout(() => {
+    if (id !== generation || !saveSheet.open) return;
+    imageStatus.textContent = '準備に時間がかかっています。一度閉じて、もう一度「保存」を押してください。';
+  }, 8000);
+  const failed = () => {
+    clearTimeout(timeout);
+    imageStatus.textContent = '画像を作成できませんでした。Safariなどのブラウザで公開ページを開き直してください。';
+  };
+  try {
+    canvas.toBlob(blob => {
+      clearTimeout(timeout);
+      if (id !== generation || !saveSheet.open) return;
+      if (!blob || !blob.size) return failed();
+      const name = 'christmas_card_' + getSenderName() + '.png';
+      stillURL = URL.createObjectURL(blob);
+      stillPreview.src = download.href = stillURL;
+      download.download = name;
+      stillPreview.hidden = download.hidden = false;
+      imageStatus.textContent = '画像を長押しして保存することもできます。';
+      try {
+        if (!navigator.share || !navigator.canShare) return;
+        stillFile = new File([blob], name, { type: 'image/png' });
+        if (!navigator.canShare({ files: [stillFile] })) return;
+        share.hidden = false;
+        imageStatus.textContent = 'iPhoneでは共有メニューで「画像を保存」を選んでください。';
+      } catch {
+        // File sharing may be unavailable in embedded browsers.
+      }
+    }, 'image/png');
+  } catch {
+    failed();
+  }
+}
+
+download.onclick = () => {
+  imageStatus.textContent = '保存が始まらない場合は、上の画像を長押ししてください。';
+};
+share.onclick = async () => {
+  const id = generation;
+  try {
+    await navigator.share({files: [stillFile]});
+  } catch (error) {
+    if (id === generation && error.name !== 'AbortError') {
+      imageStatus.textContent = '共有できませんでした。画像を長押しするか、PNGをダウンロードしてください。';
+    }
+  }
+};
+saveSheet.addEventListener('close', () => {
+  if (!saveSheet.open) clearImage();
 });
-document.getElementById('saveStill').onclick = () => {
-  setSave(false);
-  captureImage(still);
+quickSave.addEventListener('click', prepareImage);
+document.getElementById('captureBtn').onclick = () => {
+  setMenu(false);
+  setSave(true);
+  prepareImage();
 };
 document.getElementById('saveMovie').onclick = () => {
   setSave(false);

@@ -257,3 +257,20 @@ button:enabled:active {
   background: #080f20c9;
   backdrop-filter: blur(8px);
 }
+
+#stillPreview {
+  max-height: 36dvh;
+  max-width: 100%;
+  margin: auto;
+  border-radius: 10px;
+  -webkit-touch-callout: default;
+}
+#imageStatus { font-size: 14px; text-align: center; line-height: 1.5; }
+#saveStill {
+  text-align: center;
+  color: var(--accent);
+  min-height: 44px;
+  padding: 11px;
+  font-size: 15px;
+}
+#shareStill { background: var(--accent); color: #131925; }
