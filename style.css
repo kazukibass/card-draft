@@ -90,17 +90,18 @@ canvas {
 .preview-box { container-type: inline-size; }
 #cardName {
   position: absolute;
-  top: 8.6%;
-  left: 16%;
-  width: 68%;
-  height: 6%;
+  top: 6.7%;
+  left: 4%;
+  width: 92%;
+  height: 7%;
   padding: 0;
   background: transparent;
   border: none;
   color: transparent;
   caret-color: gold;
   text-align: center;
-  font-size: max(16px, 4.76cqw);
+  font-size: max(16px, 9cqw);
+  font-family: var(--kz-font-serif);
   font-weight: bold;
 }
 #cardName:focus {
