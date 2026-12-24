@@ -710,9 +710,9 @@ function startExport() {
   }
 }
 
-function captureImage() {
+function captureImage(frame = canvas) {
   if (location.protocol === "file:") return alert("画像保存にはWebサーバー経由で開いてください。");
-  const dataURL = canvas.toDataURL('image/png');
+  const dataURL = frame.toDataURL('image/png');
   const a = document.createElement('a');
   a.href = dataURL;
   a.download = `christmas_card_${getSenderName()}.png`;
@@ -721,27 +721,50 @@ function captureImage() {
 
 const settings = document.getElementById('settings');
 const menuToggle = document.querySelector('.kui-nav__toggle');
-function setMenu(open) {
-  document.body.dataset.navState = open ? 'expanded' : 'collapsed';
-  menuToggle.setAttribute('aria-expanded', String(open));
-  if (open) {
-    settings.showModal();
-    settings.scrollTop = 0;
-  } else {
-    settings.close();
-    if (!menuToggle.disabled) menuToggle.focus({preventScroll: true});
+function bindSheet(dialog, trigger, closeButton) {
+  function toggle(open) {
+    document.body.dataset.navState = open ? 'expanded' : 'collapsed';
+    trigger.setAttribute('aria-expanded', String(open));
+    if (open) {
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    } else if (dialog.open) {
+      dialog.close();
+      if (!trigger.disabled) trigger.focus({preventScroll: true});
+    }
   }
+  trigger.onclick = () => toggle(true);
+  closeButton.onclick = () => toggle(false);
+  dialog.oncancel = event => {
+    event.preventDefault();
+    toggle(false);
+  };
+  dialog.onclick = event => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientY < rect.top || event.clientX < rect.left || event.clientX > rect.right) toggle(false);
+  };
+  return toggle;
 }
-menuToggle.onclick = () => setMenu(true);
-document.getElementById('closeMenu').onclick = () => setMenu(false);
-settings.oncancel = event => {
-  event.preventDefault();
-  setMenu(false);
+const setMenu = bindSheet(settings, menuToggle, document.getElementById('closeMenu'));
+const saveSheet = document.getElementById('saveOptions');
+const quickSave = document.getElementById('quickSave');
+const setSave = bindSheet(saveSheet, quickSave, document.getElementById('closeSave'));
+// Keep the selected frame while the animation continues behind the sheet.
+const still = document.createElement('canvas');
+still.width = canvas.width;
+still.height = canvas.height;
+quickSave.addEventListener('click', () => {
+  still.getContext('2d').drawImage(canvas, 0, 0);
+  document.getElementById('saveMovie').textContent = '動画を最初から保存（' + duration.value + '秒）';
+});
+document.getElementById('saveStill').onclick = () => {
+  setSave(false);
+  captureImage(still);
 };
-settings.onclick = event => {
-  if (event.target !== settings) return;
-  const rect = settings.getBoundingClientRect();
-  if (event.clientY < rect.top || event.clientX < rect.left || event.clientX > rect.right) setMenu(false);
+document.getElementById('saveMovie').onclick = () => {
+  setSave(false);
+  startExport();
 };
 for (const button of document.querySelectorAll('[data-bg]')) {
   button.onclick = () => changeBackground(button.dataset.bg);
