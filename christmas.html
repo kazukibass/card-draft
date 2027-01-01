@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>名前入り 動くクリスマスカードメーカー</title>
+  <link rel="stylesheet" href="style.css?v=android1">
+  <style>.card-home{position:absolute;top:4px;left:4px;z-index:2;display:grid;place-items:center;min-height:44px;padding:0 12px;color:#fff;text-decoration:none;background:#080f20a8;border:1px solid #ffffff40;border-radius:99px;font-size:14px;font-weight:600}.card-home:focus-visible{outline:2px solid #f6d58d}</style>
+</head>
+<body class="kui-app-shell" data-nav-placement="bottom" data-nav-layout="overlay" data-nav-collapse="hide" data-nav-state="collapsed">
+
+  <div class="app-container">
+    <!-- プレビュー領域 -->
+    <div class="preview-box">
+      <div id="recordingStatus" class="overlay-status">
+        <div class="dot-pulse"></div>
+        <span>動画を作成中... (<span id="recProgress">0</span>%)</span>
+      </div>
+      <canvas id="cardCanvas"></canvas>
+      <a class="card-home" href="./" aria-label="カード一覧に戻る">一覧</a>
+      <button id="quickSave" type="button" aria-haspopup="dialog" aria-controls="saveOptions" aria-expanded="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>
+        </svg>
+        保存
+      </button>
+      <button id="quickReset" type="button" aria-label="最初に戻る" title="最初に戻る" onclick="resetAnimation()">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 4v6h6M3.5 10a8.5 8.5 0 1 1 .8 6"/>
+        </svg>
+      </button>
+      <input id="cardName" type="text" aria-label="カードの送り主の名前" maxlength="10" autocomplete="off" enterkeyhint="done" hidden>
+    </div>
+
+    <button class="kui-nav__toggle" aria-label="カスタマイズと保存" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <path d="M3 6h18M3 12h18M3 18h18"/>
+      </svg>
+    </button>
+    <dialog id="saveOptions" class="kui-nav" data-surface="glass" aria-labelledby="saveTitle">
+      <header>
+        <h2 id="saveTitle">カードを保存</h2>
+        <button id="closeSave" aria-label="閉じる" autofocus>
+          <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+        </button>
+      </header>
+      <div class="control-panel" id="moviePanel" hidden>
+        <video id="moviePreview" controls playsinline preload="metadata" aria-label="作成した動画"></video>
+        <a id="downloadMovie" download>動画をダウンロード</a>
+        <button id="shareMovie" hidden>動画を共有</button>
+        <p id="movieStatus" role="status"></p>
+      </div>
+      <div class="control-panel" id="stillPanel">
+        <button id="saveMovie">動画を最初から保存</button>
+        <img id="stillPreview" alt="保存する場面" hidden>
+        <p id="imageStatus" role="status"></p>
+        <button id="shareStill" hidden>画像を共有・写真に保存</button>
+        <a id="saveStill" hidden download>PNGをダウンロード</a>
+      </div>
+    </dialog>
+    <dialog id="settings" class="kui-nav" data-surface="glass" aria-labelledby="settingsTitle">
+      <header>
+        <h1 id="settingsTitle">カスタマイズと保存</h1>
+        <button id="closeMenu" aria-label="閉じる" autofocus>
+          <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+        </button>
+      </header>
+      <div class="control-panel">
+        <fieldset>
+          <legend>背景</legend>
+          <div class="bg-selector">
+            <button class="bg-btn" data-bg="cabin" aria-pressed="true">山小屋</button>
+            <button class="bg-btn" data-bg="brick" aria-pressed="false">レンガの街</button>
+            <button class="bg-btn" data-bg="fireplace" aria-pressed="false">暖炉</button>
+          </div>
+        </fieldset>
+        <label>送り主の名前<input type="text" id="senderName" value="サンタ" maxlength="10"></label>
+        <label>メッセージ<textarea id="cardMessage" rows="2">いつも光と平和と愛に包まれますように！</textarea></label>
+        <div class="row">
+          <label for="zoom">箱へのズーム</label>
+          <output for="zoom" id="zoomValue">1.9倍</output>
+        </div>
+        <input type="range" id="zoom" min="1" max="2.4" step=".1" value="1.9">
+        <label class="row">動画の長さ<select id="duration"><option value="12">12秒</option><option value="22">22秒</option></select></label>
+        <button id="preview">自動プレビュー</button>
+        <div class="actions">
+          <button id="captureBtn">画像を保存</button>
+          <button id="recordBtn" onclick="startExport()">動画を保存</button>
+        </div>
+        <button id="replayBtn" onclick="resetAnimation(); showCard()">最初に戻る</button>
+      </div>
+    </dialog>
+  </div>
+
+  <script src="script.js?v=android1"></script>
+</body>
+</html>
