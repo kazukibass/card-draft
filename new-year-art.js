@@ -83,11 +83,11 @@ window.NewYearArt = (() => {
   // Deterministic movement: the same scene can be previewed, recorded and exported.
   const wave=(t,period,phase=0)=>Math.sin(t*Math.PI*2/period+phase);
   const mod=(v,n)=>((v%n)+n)%n;
-  function petals(c,t,reveal,theme){
+  function petals(c,t,reveal,theme,sway){
     const a=.42+.42*reveal;
     const wash=theme==='washi';
-    sprite(c,'petals',(wash?390:610)+wave(t,4.8)*34,(wash?1070:520)+wave(t,3.7,.8)*35,wash?480:210,{alpha:a,angle:wave(t,4.4)*.24});
-    sprite(c,'petals',(wash?115:112)+wave(t,4.1,1.2)*25,(wash?570:475)+wave(t,3.5,1.5)*33,170,{alpha:a*.65,angle:-.25+wave(t,3.7)*.25,flip:true});
+    sprite(c,'petals',(wash?390:610)+wave(t,4.8)*18*sway,(wash?1070:520)+wave(t,3.7,.8)*18*sway,wash?480:210,{alpha:a,angle:wave(t,4.4)*.12*sway});
+    sprite(c,'petals',(wash?115:112)+wave(t,4.1,1.2)*13*sway,(wash?570:475)+wave(t,3.5,1.5)*17*sway,170,{alpha:a*.65,angle:-.25+wave(t,3.7)*.12*sway,flip:true});
   }
   // Two depth layers, stable trajectories rather than random jumps between frames.
   const snowflakes=Array.from({length:112},(_,i)=>{
@@ -106,10 +106,10 @@ window.NewYearArt = (() => {
     }
     c.restore();
   }
-  function lanterns(c,t){
+  function lanterns(c,t,sway){
     // Stone lantern windows visible in the supplied shrine artwork.
     for(const [x,y,r,phase] of [[88,1053,33,0],[677,1050,36,1.7]]){
-      const pulse=.34+.19*wave(t,3.2,phase)+.07*wave(t,.76,phase);
+      const pulse=.34+sway*(.13*wave(t,3.2,phase)+.035*wave(t,.76,phase));
       const glow=c.createRadialGradient(x,y,0,x,y,r);
       glow.addColorStop(0,'rgba(255,205,114,'+pulse+')');
       glow.addColorStop(.3,'rgba(255,179,75,'+(pulse*.55)+')');
@@ -120,29 +120,34 @@ window.NewYearArt = (() => {
   function draw(c,{theme='sunrise',time=0,motionTime=time,year=2027,sender='',message='',prompt=false}={}){
     if(!palettes[theme])theme='sunrise';
     const p=palettes[theme],t=Math.max(0,time),m=Math.max(0,motionTime),rise=smooth((t-.3)/4.8),entry=smooth((t-3.5)/3),reveal=smooth((t-6)/2);
+    // Ease every oscillating layer back to its neutral pose, holding the last second.
+    // Story time is normalized for both 12s and 22s exports. Snow remains ambient.
+    const sway=1-smooth((t-8)/3);
     c.clearRect(0,0,W,H);
     c.fillStyle='#efe0ca';c.fillRect(0,0,W,H);
     if(images[theme])c.drawImage(images[theme],0,0,W,H);
     if(theme==='sunrise'){
       // Clip the animated sun at the actual Fuji ridge so it emerges from behind the mountain.
       c.save();c.beginPath();c.moveTo(0,0);c.lineTo(W,0);c.lineTo(W,795);c.lineTo(660,766);c.lineTo(570,748);c.lineTo(510,710);c.lineTo(450,673);c.lineTo(401,641);c.lineTo(355,646);c.lineTo(290,692);c.lineTo(200,747);c.lineTo(100,777);c.lineTo(0,804);c.closePath();c.clip();
-      sprite(c,'sun',415+wave(m,5)*4,825-285*rise,310+wave(m,3.8)*7,{alpha:.9});c.restore();
-      sprite(c,'plum',143,1081+wave(m,3.8)*5,270,{alpha:.9+.1*entry,angle:-.15+wave(m,3.6)*.115,pivotX:.16,pivotY:.8});
-      sprite(c,'sheep',565+wave(m,3.4)*12,1135-22*entry+wave(m,2.2)*12,280,{angle:wave(m,3.4)*.045,pivotY:.9});
+      sprite(c,'sun',415+wave(m,5)*2*sway,825-285*rise,310+wave(m,3.8)*4*sway,{alpha:.9});c.restore();
+      sprite(c,'plum',143,1081+wave(m,3.8)*3*sway,270,{alpha:.9+.1*entry,angle:-.15+wave(m,3.6)*.065*sway,pivotX:.16,pivotY:.8});
+      sprite(c,'sheep',565+wave(m,3.4)*6*sway,1135-22*entry+wave(m,2.2)*6*sway,280,{angle:wave(m,3.4)*.022*sway,pivotY:.9});
     }else if(theme==='shrine'){
-      lanterns(c,m);snow(c,m,false);
-      sprite(c,'mizuhiki',646,548,128,{alpha:.85+.15*rise,angle:wave(m,2.7)*.23,pivotY:.05});
-      sprite(c,'kadomatsu',145,1128-25*entry,230,{angle:wave(m,3.5,.5)*.065,pivotY:1});
-      sprite(c,'sheep',576+wave(m,3.4)*13,1180-25*entry+wave(m,2.2)*12,230,{angle:wave(m,3.4)*.045,pivotY:.9});
+      lanterns(c,m,sway);snow(c,m,false);
+      sprite(c,'mizuhiki',646,548,128,{alpha:.85+.15*rise,angle:wave(m,2.7)*.12*sway,pivotY:.05});
+      sprite(c,'kadomatsu',145,1128-25*entry,230,{angle:wave(m,3.5,.5)*.035*sway,pivotY:1});
+      sprite(c,'sheep',576+wave(m,3.4)*7*sway,1180-25*entry+wave(m,2.2)*6*sway,230,{angle:wave(m,3.4)*.022*sway,pivotY:.9});
       snow(c,m,true);
     }else{
-      sprite(c,'plum',159,537+wave(m,3.8)*7,278,{alpha:.86+.14*rise,angle:-.13+wave(m,3.6)*.12,pivotX:.15,pivotY:.8});
-      sprite(c,'fan',407,697+wave(m,3.3)*10,440,{alpha:.83+.17*rise,angle:-.10*(1-rise)+wave(m,3.3)*.17,pivotY:.9});
-      sprite(c,'mizuhiki',627,547,130,{alpha:.85+.15*rise,angle:wave(m,2.7,.8)*.23,pivotY:.05});
-      sprite(c,'mochi',208,1019-23*entry+wave(m,2.6,.6)*8,248,{angle:wave(m,3.6)*.035,pivotY:.93});
-      sprite(c,'sheep',505+wave(m,3.4)*12,1021-24*entry+wave(m,2.2)*12,292,{angle:wave(m,3.4)*.045,pivotY:.9});
+      // Washi leaves are behind the decorations, especially the sheep.
+      petals(c,m,reveal,theme,sway);
+      sprite(c,'plum',159,537+wave(m,3.8)*4*sway,278,{alpha:.86+.14*rise,angle:-.13+wave(m,3.6)*.065*sway,pivotX:.15,pivotY:.8});
+      sprite(c,'fan',407,697+wave(m,3.3)*5*sway,440,{alpha:.83+.17*rise,angle:-.10*(1-rise)+wave(m,3.3)*.09*sway,pivotY:.9});
+      sprite(c,'mizuhiki',627,547,130,{alpha:.85+.15*rise,angle:wave(m,2.7,.8)*.12*sway,pivotY:.05});
+      sprite(c,'mochi',208,1019-23*entry+wave(m,2.6,.6)*4*sway,248,{angle:wave(m,3.6)*.018*sway,pivotY:.93});
+      sprite(c,'sheep',505+wave(m,3.4)*6*sway,1021-24*entry+wave(m,2.2)*6*sway,292,{angle:wave(m,3.4)*.022*sway,pivotY:.9});
     }
-    petals(c,m,reveal,theme);
+    if(theme!=='washi')petals(c,m,reveal,theme,sway);
     header(c,p,theme,year);
     greeting(c,p,theme,sender,message,reveal);
     c.save();c.strokeStyle=theme==='sunrise'?'rgba(255,231,179,.75)':'rgba(161,108,54,.64)';c.lineWidth=2;c.strokeRect(20,20,W-40,H-40);c.restore();
