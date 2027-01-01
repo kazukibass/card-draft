@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#241a22">
+<title>Card Draft｜動く年賀状メーカー</title>
+<link rel="stylesheet" href="seasonal.css">
+<style>
+:root{--bg-dark:#241a22;--accent:#f5d18d;--accent-hover:#fff2ce;--text-glow:none}
+.subtitle{color:#e2d2cb;line-height:1.6;font-size:15px}
+header h1{font-size:25px}
+.bg-btn{font-size:14px;padding:5px 4px 9px;display:flex;flex-direction:column;align-items:center;gap:7px}.bg-btn img{width:100%;height:74px;object-fit:cover;object-position:center 52%;border-radius:5px}
+label{font-size:14px}
+input[type=text],textarea{font-size:16px}
+#duration{background:#352c31;color:#fff;border:1px solid #a88b64;border-radius:6px}
+.save-result{padding:12px;display:grid;gap:10px;border:1px solid var(--glass-border);border-radius:12px}
+.save-result[hidden]{display:none}
+.save-result a{color:#f5d18d;text-align:center;padding:10px}
+.save-result video{width:100%;max-height:360px;border-radius:8px}
+.note{font-size:13px;line-height:1.55;color:#dbcfc8}
+</style>
+</head>
+<body>
+<header>
+<a class="home-link" href="./">‹ カード一覧に戻る</a>
+<h1>動く年賀状メーカー</h1>
+<p class="subtitle">お正月の風景とともに、新年のご挨拶を。</p>
+</header>
+<main class="app-container">
+<div class="preview-box">
+<div id="recordingStatus" class="overlay-status" role="status"><div class="dot-pulse"></div><span>動画を作成中… (<span id="recProgress">0</span>%)</span></div>
+<canvas id="cardCanvas" width="756" height="1344" aria-label="年賀状プレビュー" tabindex="0"></canvas>
+</div>
+<div class="control-panel">
+<div class="form-group">
+<label>デザインを選ぶ</label>
+<div class="bg-selector" aria-label="デザイン">
+<button class="bg-btn active" data-theme="sunrise" aria-pressed="true"><img src="assets/new-year/01_fuji_lake.jpg" alt="">初日の出</button>
+<button class="bg-btn" data-theme="shrine" aria-pressed="false"><img src="assets/new-year/02_shrine_torii.jpg" alt="">雪の神社</button>
+<button class="bg-btn" data-theme="washi" aria-pressed="false"><img src="assets/new-year/03_washi_gold.jpg" alt="">紅白の和紙</button>
+</div></div>
+<div class="form-group"><label for="senderName">送り主の名前</label><input id="senderName" placeholder="お名前を入力" type="text" maxlength="24" autocomplete="off"></div>
+<div class="form-group"><label for="cardMessage">メッセージ</label><textarea id="cardMessage" rows="3" maxlength="100">あけましておめでとうございます！
+今年もよろしくお願いいたします。</textarea></div>
+<label for="duration">動画の長さ <select id="duration"><option value="12">12秒</option><option value="22">22秒</option></select></label>
+<button id="preview" class="btn btn-secondary">自動プレビュー</button>
+<div class="btn-group">
+<button id="recordBtn" class="btn btn-primary">🎥 動画として保存 (WebM / MP4)</button>
+<button id="captureBtn" class="btn btn-secondary">📸 画像として保存 (PNG)</button>
+<button id="replayBtn" class="btn btn-secondary">最初から再生 / リセット</button>
+</div>
+<div id="saveResult" class="save-result" hidden aria-live="polite"><video id="savedVideo" controls playsinline hidden></video><a id="downloadLink" download>ファイルをダウンロード</a><button id="shareBtn" class="btn btn-secondary" hidden>共有・端末に保存</button><p class="note">保存先は端末やブラウザによって異なります。共有ボタンが表示される場合は、そこからも保存できます。</p></div>
+<p class="note" id="status" role="status">素材を読み込み中…</p>
+</div>
+</main>
+<footer>Card Draft</footer>
+<script src="new-year-art.js"></script>
+<script src="new-year.js"></script>
+</body>
+</html>
