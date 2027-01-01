@@ -36,11 +36,11 @@ window.NewYearArt = (() => {
     return pending[key];
   }
   function load(keys=Object.keys(files)){return Promise.all(keys.map(loadOne))}
-  function sprite(c,key,x,y,width,{alpha=1,angle=0,flip=false}={}){
+  function sprite(c,key,x,y,width,{alpha=1,angle=0,flip=false,pivotX=.5,pivotY=.5}={}){
     const img=images[key],b=bounds[key];if(!img||alpha<=0)return;
     const [sx,sy,sw,sh]=b,hh=width*sh/sw;
-    c.save();c.globalAlpha=clamp(alpha);c.translate(x,y);c.rotate(angle);if(flip)c.scale(-1,1);
-    c.drawImage(img,sx,sy,sw,sh,-width/2,-hh/2,width,hh);c.restore();
+    c.save();c.globalAlpha=clamp(alpha);c.translate(x+width*(pivotX-.5),y+hh*(pivotY-.5));c.rotate(angle);if(flip)c.scale(-1,1);
+    c.drawImage(img,sx,sy,sw,sh,-width*pivotX,-hh*pivotY,width,hh);c.restore();
   }
   function text(c,str,y,size,color,{weight='normal',family=font,max=660,shadow='transparent'}={}){
     c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';c.font=weight+' '+size+'px '+family;
@@ -80,35 +80,69 @@ window.NewYearArt = (() => {
     if(sender)text(c,'From: '+sender,y+lines.length*step+12,27,p.secondary,{family:sans,max:620,shadow:p.shadow});
     c.restore();
   }
+  // Deterministic movement: the same scene can be previewed, recorded and exported.
+  const wave=(t,period,phase=0)=>Math.sin(t*Math.PI*2/period+phase);
+  const mod=(v,n)=>((v%n)+n)%n;
   function petals(c,t,reveal,theme){
-    const a=.35+.45*reveal;
-    sprite(c,'petals',theme==='washi'?390:610,theme==='washi'?1070:520+Math.sin(t*.5)*24,theme==='washi'?480:210,{alpha:a,angle:Math.sin(t*.4)*.13});
-    sprite(c,'petals',theme==='washi'?115:112,theme==='washi'?570:475+Math.cos(t*.6)*15,170,{alpha:a*.62,angle:-.25+Math.sin(t*.45)*.14,flip:true});
+    const a=.42+.42*reveal;
+    const wash=theme==='washi';
+    sprite(c,'petals',(wash?390:610)+wave(t,4.8)*34,(wash?1070:520)+wave(t,3.7,.8)*35,wash?480:210,{alpha:a,angle:wave(t,4.4)*.24});
+    sprite(c,'petals',(wash?115:112)+wave(t,4.1,1.2)*25,(wash?570:475)+wave(t,3.5,1.5)*33,170,{alpha:a*.65,angle:-.25+wave(t,3.7)*.25,flip:true});
   }
-  function draw(c,{theme='sunrise',time=0,year=2027,sender='',message='',prompt=false}={}){
+  // Two depth layers, stable trajectories rather than random jumps between frames.
+  const snowflakes=Array.from({length:112},(_,i)=>{
+    const rnd=n=>{const x=Math.sin((i+1)*127.1+n*311.7)*43758.5453;return x-Math.floor(x)};
+    const near=i>=78;
+    return {near,x:rnd(1)*W,y:rnd(2)*H,r:near?2.8+rnd(3)*3.5:.8+rnd(3)*2.3,
+      speed:near?85+rnd(4)*75:38+rnd(4)*48,drift:near?24+rnd(5)*35:10+rnd(5)*26,phase:rnd(6)*Math.PI*2,alpha:near?.65+rnd(7)*.28:.48+rnd(7)*.31};
+  });
+  function snow(c,t,near){
+    c.save();c.fillStyle='#fffaf4';c.strokeStyle='rgba(103,124,153,.27)';c.lineWidth=.85;
+    for(const f of snowflakes){
+      if(f.near!==near)continue;
+      const x=mod(f.x+t*f.drift+Math.sin(t*1.35+f.phase)*22+20,W+40)-20;
+      const y=mod(f.y+t*f.speed+20,H+40)-20;
+      c.globalAlpha=f.alpha;c.beginPath();c.arc(x,y,f.r,0,Math.PI*2);c.fill();c.stroke();
+    }
+    c.restore();
+  }
+  function lanterns(c,t){
+    // Stone lantern windows visible in the supplied shrine artwork.
+    for(const [x,y,r,phase] of [[88,1053,33,0],[677,1050,36,1.7]]){
+      const pulse=.34+.19*wave(t,3.2,phase)+.07*wave(t,.76,phase);
+      const glow=c.createRadialGradient(x,y,0,x,y,r);
+      glow.addColorStop(0,'rgba(255,205,114,'+pulse+')');
+      glow.addColorStop(.3,'rgba(255,179,75,'+(pulse*.55)+')');
+      glow.addColorStop(1,'rgba(255,179,75,0)');
+      c.save();c.fillStyle=glow;c.fillRect(x-r,y-r,r*2,r*2);c.restore();
+    }
+  }
+  function draw(c,{theme='sunrise',time=0,motionTime=time,year=2027,sender='',message='',prompt=false}={}){
     if(!palettes[theme])theme='sunrise';
-    const p=palettes[theme],t=Math.max(0,time),rise=smooth((t-.3)/4.8),entry=smooth((t-3.5)/3),reveal=smooth((t-6)/2);
+    const p=palettes[theme],t=Math.max(0,time),m=Math.max(0,motionTime),rise=smooth((t-.3)/4.8),entry=smooth((t-3.5)/3),reveal=smooth((t-6)/2);
     c.clearRect(0,0,W,H);
     c.fillStyle='#efe0ca';c.fillRect(0,0,W,H);
     if(images[theme])c.drawImage(images[theme],0,0,W,H);
     if(theme==='sunrise'){
       // Clip the animated sun at the actual Fuji ridge so it emerges from behind the mountain.
       c.save();c.beginPath();c.moveTo(0,0);c.lineTo(W,0);c.lineTo(W,795);c.lineTo(660,766);c.lineTo(570,748);c.lineTo(510,710);c.lineTo(450,673);c.lineTo(401,641);c.lineTo(355,646);c.lineTo(290,692);c.lineTo(200,747);c.lineTo(100,777);c.lineTo(0,804);c.closePath();c.clip();
-      sprite(c,'sun',415,825-285*rise,310,{alpha:.9});c.restore();
-      sprite(c,'plum',143,1081,270,{alpha:.9+.1*entry,angle:-.15});
-      sprite(c,'sheep',565,1135-22*entry+Math.sin(t*2)*4*entry,280,{alpha:1});
+      sprite(c,'sun',415+wave(m,5)*4,825-285*rise,310+wave(m,3.8)*7,{alpha:.9});c.restore();
+      sprite(c,'plum',143,1081+wave(m,3.8)*5,270,{alpha:.9+.1*entry,angle:-.15+wave(m,3.6)*.115,pivotX:.16,pivotY:.8});
+      sprite(c,'sheep',565+wave(m,3.4)*12,1135-22*entry+wave(m,2.2)*12,280,{angle:wave(m,3.4)*.045,pivotY:.9});
     }else if(theme==='shrine'){
-      sprite(c,'mizuhiki',660,548,120,{alpha:.25+.75*rise,angle:Math.sin(t)*.05});
-      sprite(c,'kadomatsu',145,1128-25*entry,230,{alpha:1});
-      sprite(c,'sheep',576,1180-25*entry+Math.sin(t*2)*4*entry,230,{alpha:1});
+      lanterns(c,m);snow(c,m,false);
+      sprite(c,'mizuhiki',646,548,128,{alpha:.85+.15*rise,angle:wave(m,2.7)*.23,pivotY:.05});
+      sprite(c,'kadomatsu',145,1128-25*entry,230,{angle:wave(m,3.5,.5)*.065,pivotY:1});
+      sprite(c,'sheep',576+wave(m,3.4)*13,1180-25*entry+wave(m,2.2)*12,230,{angle:wave(m,3.4)*.045,pivotY:.9});
+      snow(c,m,true);
     }else{
-      sprite(c,'plum',159,537,278,{alpha:.55+.45*rise,angle:-.13});
-      sprite(c,'fan',407,697,440,{alpha:.35+.65*rise,angle:-.13*(1-rise)});
-      sprite(c,'mizuhiki',627,547,130,{alpha:.45+.55*rise,angle:.08*Math.sin(t)});
-      sprite(c,'mochi',208,1019-23*entry,248,{alpha:1});
-      sprite(c,'sheep',505,1021-24*entry+Math.sin(t*2)*4*entry,292,{alpha:1});
+      sprite(c,'plum',159,537+wave(m,3.8)*7,278,{alpha:.86+.14*rise,angle:-.13+wave(m,3.6)*.12,pivotX:.15,pivotY:.8});
+      sprite(c,'fan',407,697+wave(m,3.3)*10,440,{alpha:.83+.17*rise,angle:-.10*(1-rise)+wave(m,3.3)*.17,pivotY:.9});
+      sprite(c,'mizuhiki',627,547,130,{alpha:.85+.15*rise,angle:wave(m,2.7,.8)*.23,pivotY:.05});
+      sprite(c,'mochi',208,1019-23*entry+wave(m,2.6,.6)*8,248,{angle:wave(m,3.6)*.035,pivotY:.93});
+      sprite(c,'sheep',505+wave(m,3.4)*12,1021-24*entry+wave(m,2.2)*12,292,{angle:wave(m,3.4)*.045,pivotY:.9});
     }
-    petals(c,t,reveal,theme);
+    petals(c,m,reveal,theme);
     header(c,p,theme,year);
     greeting(c,p,theme,sender,message,reveal);
     c.save();c.strokeStyle=theme==='sunrise'?'rgba(255,231,179,.75)':'rgba(161,108,54,.64)';c.lineWidth=2;c.strokeRect(20,20,W-40,H-40);c.restore();
